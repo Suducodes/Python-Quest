@@ -218,3 +218,5 @@ footer button{background:none;border:0;color:var(--mute);text-decoration:underli
 .modal h2{margin:10px 0 4px;font-size:1.6rem;letter-spacing:-.02em}
 .modal h2 b{color:var(--acc)}
 canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:65}
+.prepcta{display:flex;align-items:center;gap:14px;margin:0 0 18px;text-decoration:none;color:inherit;border-color:var(--acc)}
+.prepcta .big{font-size:1.8rem}.prepcta div{flex:1;display:flex;flex-direction:column;gap:2px}.prepcta .go{font-weight:700;color:var(--acc)}

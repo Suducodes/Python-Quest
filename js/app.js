@@ -8,7 +8,8 @@
     w.lessons.forEach(function (l, i) { l.world = w; l.idx = i; LESSONS.push(l); BY_ID[l.id] = l; });
   });
   var DAY = 86400000, INTERVALS = [1, 3, 7, 21, 60];
-  var RANKS = ["Zero"].concat(WORLDS.map(function (w) { return w.rank; }));
+  var MAIN = WORLDS.filter(function (w) { return w.arc !== "prep"; }), PREP = WORLDS.filter(function (w) { return w.arc === "prep"; });
+  var RANKS = ["Zero"].concat(MAIN.map(function (w) { return w.rank; }));
 
   /* ------------------------------------------------------------ state */
   var KEY = "pq-v1", OLD_KEY = "py7-medimg-gym-v1";
@@ -65,13 +66,13 @@
     return { n: n, s: s, pct: n ? s / n : 0, cleared: s / n >= 0.8 && (!boss || !!S.solved[boss.id]), any: any };
   }
   function unlocked(w) {
-    if (w.n === 1 || S.unlockAll || S.unlocked[w.n]) return true;
+    if (w.arc === "prep" || w.n === 1 || S.unlockAll || S.unlocked[w.n]) return true;
     var prev = WORLDS[WORLDS.indexOf(w) - 1];
     return wstats(prev).cleared || wstats(w).any;
   }
   function rankInfo() {
-    var cleared = WORLDS.filter(function (w) { return wstats(w).cleared; }).length;
-    var nextW = WORLDS.filter(function (w) { return !wstats(w).cleared; })[0];
+    var cleared = MAIN.filter(function (w) { return wstats(w).cleared; }).length;
+    var nextW = MAIN.filter(function (w) { return !wstats(w).cleared; })[0];
     var p = nextW ? Math.min(1, wstats(nextW).pct / 0.8) : 1;
     return { i: cleared, name: RANKS[cleared], next: RANKS[cleared + 1], nextW: nextW, p: p };
   }
@@ -88,11 +89,13 @@
   function continueTarget() {
     if (S.last && BY_ID[S.last] && !S.solved[S.last]) return BY_ID[S.last];
     for (var i = 0; i < WORLDS.length; i++) {
-      var w = WORLDS[i]; if (!unlocked(w)) continue;
+      var w = WORLDS[i]; if (!unlocked(w) || w.arc === "prep") continue;
       for (var j = 0; j < w.lessons.length; j++) if (!S.solved[w.lessons[j].id]) return w.lessons[j];
     }
     return LESSONS[0];
   }
+  function wname(w) { return w.label || "World " + w.n; }
+  function crumbHome(w) { return w.arc === "prep" ? '<a href="#/prep">Interview prep</a>' : '<a href="#/">Map</a>'; }
   function lessonState(l) { return S.solved[l.id] ? "solved" : (S.tries[l.id] || S.quiz[l.id] ? "tried" : ""); }
 
   /* ------------------------------------------------------------ syntax highlighter */
@@ -301,15 +304,15 @@
 
   /* ------------------------------------------------------------ awarding */
   function award(fn) {
-    var r0 = rankInfo().i, cl0 = WORLDS.map(function (w) { return wstats(w).cleared; });
+    var r0 = rankInfo().i, cl0 = MAIN.map(function (w) { return wstats(w).cleared; });
     var gained = fn();
     if (gained) { S.days[today()] = true; save(); }
     topbar();
     var r1 = rankInfo();
-    var newly = WORLDS.filter(function (w, i) { return !cl0[i] && wstats(w).cleared; })[0];
+    var newly = MAIN.filter(function (w, i) { return !cl0[i] && wstats(w).cleared; })[0];
     if (r1.i > r0) {
       confetti();
-      modal("🏅", "Rank up: <b>" + esc(r1.name) + "</b>", newly ? "You cleared World " + newly.n + ": " + esc(newly.title) + "." + (WORLDS[WORLDS.indexOf(newly) + 1] ? " The next world is unlocked." : " You finished the whole quest. Legend.") : "Keep going.", "Onward");
+      modal("🏅", "Rank up: <b>" + esc(r1.name) + "</b>", newly ? "You cleared World " + newly.n + ": " + esc(newly.title) + "." + (MAIN[MAIN.indexOf(newly) + 1] ? " The next world is unlocked." : " You finished the whole quest. Legend.") : "Keep going.", "Onward");
     }
     return gained;
   }
@@ -347,7 +350,7 @@
     var r = rankInfo(), cont = continueTarget(), solvedN = LESSONS.filter(function (l) { return S.solved[l.id]; }).length;
     var h = '<section class="hero"><div class="card" style="padding:24px 26px">' +
       '<h1><span class="z">From zero</span> to <span class="h">Python hero</span>.</h1>' +
-      "<p>" + WORLDS.length + " worlds, " + LESSONS.length + " lessons. Every lesson: <b>learn</b> the idea, <b>try</b> live code, <b>predict</b> what it prints, then <b>code</b> a challenge that is checked instantly. Python runs right here in your browser. The second half turns you into someone who can train a medical-imaging AI.</p>" +
+      "<p>" + MAIN.length + " worlds, " + LESSONS.length + " lessons. Every lesson: <b>learn</b> the idea, <b>try</b> live code, <b>predict</b> what it prints, then <b>code</b> a challenge that is checked instantly. Python runs right here in your browser. The second half turns you into someone who can train a medical-imaging AI.</p>" +
       '<div class="row"><a class="btn pri" href="#/l/' + cont.id + '">' + (solvedN ? "Continue: " + esc(cont.title) : "Start World 1") + " →</a>" +
       (dueList().length ? '<a class="btn" href="#/review">🔁 ' + plural(dueList().length, "review") + " due</a>" : "") +
       '<a class="btn ghost" href="#/play">Playground</a></div>' +
@@ -357,6 +360,7 @@
       (r.next ? '<div class="bar"><i style="width:' + Math.round(r.p * 100) + '%"></i></div><div class="nx">Clear World ' + r.nextW.n + " (80% of lessons + its boss) to become <b>" + esc(r.next) + "</b></div>" : '<div class="nx">Every world cleared. You are a Python hero.</div>') +
       '<div class="kpis"><div class="kpi"><b>' + solvedN + "/" + LESSONS.length + '</b><span>lessons</span></div><div class="kpi"><b>' + totalXP() + '</b><span>XP</span></div><div class="kpi"><b>🔥 ' + streak() + '</b><span>day streak</span></div></div>' +
       "</div></section>";
+    h += '<a class="card prepcta" href="#/prep"><span class="big">🎯</span><div><b>Interview prep: 3-day sprint</b><span class="muted">Loops, then data shapes, then last year&#39;s sensor-alignment question, in small steps.</span></div><span class="go">Open →</span></a>';
     var arcs = [["foundation", "Foundation", "Worlds 1–6 · from print() to algorithms"], ["hero", "Hero Arc: Python for Medical-Imaging AI", "Worlds 7–13 · NumPy, neural nets from scratch, YOLO on a GPU"]];
     arcs.forEach(function (a) {
       h += '<div class="arc"><h2>' + a[1] + '</h2><span class="sub">' + a[2] + '</span><span class="ln"></span></div><div class="map">';
@@ -364,7 +368,7 @@
         var st = wstats(w), un = unlocked(w), cur = un && !st.cleared && cont.world === w;
         h += '<a class="wnode' + (un ? "" : " locked") + (st.cleared ? " clear" : "") + (cur ? " cur" : "") + '" href="#/w/' + w.n + '">' +
           '<div class="ring" style="--p:' + Math.round(st.pct * 100) + '"><span>' + (un ? w.icon : "🔒") + "</span></div>" +
-          '<div class="wcard"><div class="wk">World ' + w.n + (w.hours ? " · about " + esc(w.hours) : "") + (st.cleared ? ' <span class="tag ok">cleared</span>' : "") + (cur ? ' <span class="tag" style="color:var(--acc)">you are here</span>' : "") + "</div>" +
+          '<div class="wcard"><div class="wk">' + wname(w) + (w.hours ? " · about " + esc(w.hours) : "") + (st.cleared ? ' <span class="tag ok">cleared</span>' : "") + (cur ? ' <span class="tag" style="color:var(--acc)">you are here</span>' : "") + "</div>" +
           "<h3>" + esc(w.title) + "</h3><p>" + esc(w.goal) + "</p>" +
           '<div class="meta"><div class="bar"><i style="width:' + Math.round(st.pct * 100) + '%"></i></div><span>' + st.s + "/" + st.n + "</span><span>· rank: " + esc(w.rank) + "</span></div></div></a>";
       });
@@ -378,8 +382,8 @@
     var w = WORLDS.filter(function (x) { return x.n === n; })[0];
     if (!w) return mapView();
     var st = wstats(w), un = unlocked(w);
-    var h = '<div class="crumb"><a href="#/">Map</a> › World ' + w.n + "</div>" +
-      '<div class="whead"><div class="ic">' + w.icon + '</div><div style="flex:1"><div class="muted" style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase">World ' + w.n + " · " + st.s + "/" + st.n + " solved · clear it to become " + esc(w.rank) + "</div><h1>" + esc(w.title) + "</h1><p>" + esc(w.goal) + "</p></div></div>";
+    var h = '<div class="crumb">' + crumbHome(w) + " › " + wname(w) + "</div>" +
+      '<div class="whead"><div class="ic">' + w.icon + '</div><div style="flex:1"><div class="muted" style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase">' + wname(w) + " · " + st.s + "/" + st.n + " solved" + (w.arc === "prep" ? "" : " · clear it to become " + esc(w.rank)) + "</div><h1>" + esc(w.title) + "</h1><p>" + esc(w.goal) + "</p></div></div>";
     if (!un) {
       var prev = WORLDS[WORLDS.indexOf(w) - 1];
       h += '<div class="card lockbox"><div class="big">🔒</div><h2>Locked</h2><p class="muted">Clear World ' + prev.n + " (" + esc(prev.title) + ") first: 80% of its lessons including the boss.</p>" +
@@ -405,8 +409,10 @@
     var w = l.world;
     if (!review) { S.last = id; save(); }
     var i = LESSONS.indexOf(l), prev = LESSONS[i - 1], next = LESSONS[i + 1];
+    if (prev && prev.world.arc !== w.arc) prev = null;
+    if (next && next.world.arc !== w.arc) next = null;
     var step = 0, h = "";
-    h += '<div class="lesson"><div><div class="crumb"><a href="#/">Map</a> › <a href="#/w/' + w.n + '">World ' + w.n + ": " + esc(w.title) + "</a> › Lesson " + (l.idx + 1) + "/" + w.lessons.length + "</div>";
+    h += '<div class="lesson"><div><div class="crumb">' + crumbHome(w) + ' › <a href="#/w/' + w.n + '">' + wname(w) + ": " + esc(w.title) + "</a> › Lesson " + (l.idx + 1) + "/" + w.lessons.length + "</div>";
     h += '<div class="lhead"><div class="row"><span class="dots" title="difficulty">' + dots(l.level) + "</span>" + (l.boss ? '<span class="tag boss">BOSS</span>' : "") +
       (l.kind === "run" ? '<span class="tag">auto-checked</span>' : l.kind === "colab" ? '<span class="tag colab">run in Google Colab (GPU)</span>' : '<span class="tag colab">project</span>') +
       '<span class="tag" style="color:var(--acc)">+' + lessonXP(l) + " XP</span>" + (S.solved[id] ? '<span class="tag ok">✓ solved</span>' : "") + "</div><h1>" + esc(l.title) + "</h1></div>";
@@ -441,8 +447,8 @@
     if (l.checklist) h += '<p style="margin:12px 0 4px"><b>You are done when</b></p><ul style="margin:0 0 0 1.2em;padding:0">' + l.checklist.map(function (c) { return "<li>" + inl(c) + "</li>"; }).join("") + "</ul>";
     h += "</div></section>";
     h += '<div class="pager">' + (prev ? '<a class="btn ghost" href="#/l/' + prev.id + '">← ' + esc(prev.title) + "</a>" : "<span></span>") +
-      (next ? '<a class="btn' + (S.solved[id] ? " pri" : "") + '" id="nextBtn" href="#/l/' + next.id + '">' + esc(next.title) + " →</a>" : '<a class="btn pri" href="#/">Back to the map 🏆</a>') + "</div>";
-    h += '</div><aside class="lside"><div class="card"><h3>World ' + w.n + '</h3><div class="mini">' +
+      (next ? '<a class="btn' + (S.solved[id] ? " pri" : "") + '" id="nextBtn" href="#/l/' + next.id + '">' + esc(next.title) + " →</a>" : '<a class="btn pri" href="' + (w.arc === "prep" ? "#/prep" : "#/") + '">Back to ' + (w.arc === "prep" ? "the prep plan" : "the map") + ' 🏆</a>') + "</div>";
+    h += '</div><aside class="lside"><div class="card"><h3>' + wname(w) + '</h3><div class="mini">' +
       w.lessons.map(function (x, k) { return '<a class="' + lessonState(x) + (x === l ? " on" : "") + '" href="#/l/' + x.id + '"><span class="d"></span>' + (k + 1) + ". " + esc(x.title) + "</a>"; }).join("") +
       '</div></div><div class="card" style="font-size:.84rem"><h3>Editor keys</h3><div class="muted">Ctrl+Enter check · Tab / Shift+Tab indent · Ctrl+/ comment · Enter keeps indentation</div></div></aside></div>';
     view.innerHTML = h;
@@ -538,14 +544,14 @@
     if (!due.length) h += '<div class="card empty"><div class="big">✨</div><p>Nothing due right now.' + (later.length ? " Next review: <b>" + esc(BY_ID[later[0]].title) + "</b> in " + Math.max(1, Math.round((S.rev[later[0]].due - now) / 3600000)) + " h." : " Solve some challenges first.") + '</p><a class="btn pri" href="#/l/' + continueTarget().id + '">Continue the quest →</a></div>';
     else {
       h += '<h2 style="font-size:1.05rem">Due now (' + due.length + ')</h2><div class="grid2">';
-      due.forEach(function (id) { var l = BY_ID[id]; h += '<div class="card rv"><span class="muted" style="font-size:.8rem">World ' + l.world.n + " · review #" + (S.rev[id].box + 1) + "</span><h3>" + esc(l.title) + '</h3><div><a class="btn pri sm" href="#/l/' + id + '/review">Rewrite from memory →</a></div></div>'; });
+      due.forEach(function (id) { var l = BY_ID[id]; h += '<div class="card rv"><span class="muted" style="font-size:.8rem">' + wname(l.world) + " · review #" + (S.rev[id].box + 1) + "</span><h3>" + esc(l.title) + '</h3><div><a class="btn pri sm" href="#/l/' + id + '/review">Rewrite from memory →</a></div></div>'; });
       h += "</div>";
     }
     if (later.length) {
       h += '<h2 style="font-size:1.05rem;margin-top:26px">Coming up</h2><div class="llist">';
       later.slice(0, 12).forEach(function (id) {
         var d = Math.ceil((S.rev[id].due - now) / DAY);
-        h += '<a class="lrow solved" href="#/l/' + id + '/review"><span class="num">✓</span><div><div class="t">' + esc(BY_ID[id].title) + '</div><div class="s">World ' + BY_ID[id].world.n + '</div></div><span class="xp" style="color:var(--mute)">in ' + plural(d, "day") + "</span></a>";
+        h += '<a class="lrow solved" href="#/l/' + id + '/review"><span class="num">✓</span><div><div class="t">' + esc(BY_ID[id].title) + '</div><div class="s">' + wname(BY_ID[id].world) + '</div></div><span class="xp" style="color:var(--mute)">in ' + plural(d, "day") + "</span></a>";
       });
       h += "</div>";
     }
@@ -573,6 +579,35 @@
     $("pgClear").onclick = function () { $("pgOut").innerHTML = ""; };
   }
 
+  function prepView() {
+    setNav("prep");
+    var all = [];
+    PREP.forEach(function (w) { all = all.concat(w.lessons); });
+    var left = all.filter(function (l) { return !S.solved[l.id]; }), next = left[0], done = all.length - left.length;
+    var h = '<section class="hero"><div class="card" style="padding:24px 26px">' +
+      '<h1><span class="h">Interview prep</span>: 3-day sprint</h1>' +
+      "<p>Everything Python you need for the interview, in small steps. Each step is <b>learn</b> (read it slowly, run the example and change it), <b>predict</b> (guess the output before clicking), then <b>code</b> a tiny challenge. Day 3 builds last year's question, <i>align sensor readings to fixed time intervals</i>, from four small pieces.</p>" +
+      '<div class="row">' + (next ? '<a class="btn pri" href="#/l/' + next.id + '">' + (done ? "Continue: " : "Start: ") + esc(next.title) + " →</a>" : '<span class="tag ok">All done. Do the mock again from a blank page.</span>') +
+      '<a class="btn ghost" href="#/play">Playground</a></div>' +
+      '<p style="margin:16px 0 4px;font-size:.82rem" class="muted">Before typing ANY loop, answer the 3 questions in # comments:</p><ol class="loop"><li>Remember: what do I keep track of? (before the loop)</li><li>Each item: what do I do with one item? (inside)</li><li>Answer: what do I give back? (after)</li></ol>' +
+      "</div>" +
+      '<div class="card rankcard"><div class="rk">Your plan</div>' +
+      '<div class="nx" style="margin-top:6px"><b>Fri · Day 1</b> loops, the 3 questions<br><b>Sat · Day 2</b> tuples, dicts, functions, text<br><b>Sun · Day 3</b> the interview question + mock<br><b>Mon</b> interview. Re-read Day 3 step 8 only.</div>' +
+      '<div class="kpis"><div class="kpi"><b>' + done + "/" + all.length + '</b><span>steps</span></div></div>' +
+      '<div class="nx">Stuck 10 minutes? Open <b>Plan</b>, then <b>Hint</b>. Read the solution only after 2 tries, then Reset and type it yourself.</div>' +
+      "</div></section>";
+    h += '<div class="arc"><h2>The three days</h2><span class="sub">about 4–5 focused hours each</span><span class="ln"></span></div><div class="map">';
+    PREP.forEach(function (w) {
+      var st = wstats(w), cur = next && next.world === w;
+      h += '<a class="wnode' + (st.s === st.n ? " clear" : "") + (cur ? " cur" : "") + '" href="#/w/' + w.n + '">' +
+        '<div class="ring" style="--p:' + Math.round(st.pct * 100) + '"><span>' + w.icon + "</span></div>" +
+        '<div class="wcard"><div class="wk">' + wname(w) + (cur ? ' <span class="tag" style="color:var(--acc)">you are here</span>' : "") + "</div>" +
+        "<h3>" + esc(w.title) + "</h3><p>" + esc(w.goal) + "</p>" +
+        '<div class="meta"><div class="bar"><i style="width:' + Math.round(st.pct * 100) + '%"></i></div><span>' + st.s + "/" + st.n + "</span></div></div></a>";
+    });
+    view.innerHTML = h + "</div>";
+  }
+
   /* ------------------------------------------------------------ router */
   function route() {
     editors = [];
@@ -581,6 +616,7 @@
     else if (h[0] === "l") lessonView(h[1], h[2] === "review");
     else if (h[0] === "review") reviewView();
     else if (h[0] === "play") playView();
+    else if (h[0] === "prep") prepView();
     else mapView();
     topbar();
     window.scrollTo(0, 0);

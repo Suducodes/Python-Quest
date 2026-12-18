@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from basics import WORLDS as BASIC_WORLDS  # noqa: E402
+from prep import WORLDS as PREP_WORLDS  # noqa: E402
 
 HARNESS = open(os.path.join(HERE, "harness.py"), encoding="utf-8").read()
 HARNESS_BODY = HARNESS.rsplit("json.dumps(_main(MODE))", 1)[0]
@@ -64,7 +65,7 @@ def norm(s):
 
 
 def main():
-    worlds = [dict(w, arc="foundation") for w in BASIC_WORLDS] + load_original()
+    worlds = [dict(w, arc="foundation") for w in BASIC_WORLDS] + load_original() + PREP_WORLDS
     problems, warnings, n_checked = [], [], 0
     old = os.getcwd()
     with tempfile.TemporaryDirectory() as tmp:
