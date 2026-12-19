@@ -41,7 +41,9 @@
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function inl(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); }
   function fmt(s) {
-    return String(s || "").split(/\n\n/).map(function (b) {
+    return (String(s || "").match(/```[\s\S]*?```|(?:(?!\n\n|```)[\s\S])+/g) || []).map(function (b) {
+      b = b.replace(/^\n+|\n+$/g, "");
+      if (!b) return "";
       if (/^```/.test(b)) return '<pre class="code">' + hl(b.replace(/^```\w*\n?/, "").replace(/\n?```\s*$/, "")) + "</pre>";
       var lines = b.split("\n");
       if (lines.every(function (x) { return /^- /.test(x); })) return "<ul>" + lines.map(function (x) { return "<li>" + inl(x.slice(2)) + "</li>"; }).join("") + "</ul>";

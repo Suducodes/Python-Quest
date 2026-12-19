@@ -1,6 +1,7 @@
 # Interview Prep track (3 days), shown at #/prep. Small steps that build up to the
 # "align sensor readings to fixed time intervals" interview question. Same lesson format as basics.py.
 from basics import L, c
+from prep_more import MORE
 
 
 def talk(id, title, concept, task, checklist):
@@ -1167,3 +1168,6 @@ talk("p3l8", "Interview day: talk it through",
 
 for w in WORLDS:
     w["arc"] = "prep"
+    for lesson in w["lessons"]:
+        if lesson["id"] in MORE:
+            lesson["concept"] += "\n\n" + MORE[lesson["id"]]
