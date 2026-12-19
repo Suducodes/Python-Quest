@@ -434,16 +434,70 @@ print(value)
 '''),
 
 L("p2l3", "Dictionaries: instant lookup by key", 2,
-"A **dict** maps keys to values: `{0: 1.2, 20: 1.3}` means time 0 → 1.2 and time 20 → 1.3. Looking up a key is instant, no loop needed.\n- `d[20]` gives 1.3 (crashes with `KeyError` if the key is missing)\n- `d.get(10)` gives `None` if the key is missing (safe)\n- `d.get(10, 0)` gives 0 if missing (your own default)\n- `20 in d` gives True or False\n- `d[key] = value` adds a new key or updates an old one\n- `for k, v in d.items():` loops over all the pairs\n\nTurning a list of (time, value) tuples into a dict: start with `d = {}` and do `d[t] = v` for every pair. (The shortcut is `dict(readings)`.)",
-r'''
+r"""A **dict** is a two-column table. You give it the left column (the **key**) and it hands you the right column (the **value**).
+
+```
+key (time)    value (reading)
+    0             1.2
+   20             1.3
+```
+
+**Way 1: write it directly.** Curly brackets `{ }`, each pair as `key: value`, commas between pairs.
+
+```
 em = {0: 1.2, 20: 1.3}
-print(em[20])
+```
+
+**Way 2: start empty and add pairs one at a time.** `{}` is an empty dict. `d[key] = value` writes one row into the table.
+
+```
+em = {}            # {}
+em[0] = 1.2        # {0: 1.2}
+em[20] = 1.3       # {0: 1.2, 20: 1.3}
+em[20] = 9.9       # {0: 1.2, 20: 9.9}   same key: the value is replaced
+```
+
+**Way 3: build it from a list with a loop.** This is Way 2, with the loop typing the lines for you. Your data usually arrives as a list of (time, value) pairs:
+
+```
+pairs = [(0, 1.2), (20, 1.3)]
+
+em = {}                 # 1. start empty, BEFORE the loop
+for t, v in pairs:      # 2. take one pair: t is the time, v is the value
+    em[t] = v           # 3. write that row into the table
+```
+
+Trace it:
+
+```
+round     t     v      em after this round
+start     -     -      {}
+  1       0     1.2    {0: 1.2}
+  2      20     1.3    {0: 1.2, 20: 1.3}
+```
+
+Read `em[t] = v` as "in `em`, under `t`, store `v`". The key goes inside `[ ]`, the value goes after `=`.
+
+**Getting a value back** (no loop needed):
+
+- `em[20]` gives 1.3, but crashes with `KeyError` if the key is missing
+- `em.get(10)` gives `None` if the key is missing, so it is safe
+- `em.get(10, 0)` gives 0 if missing
+- `20 in em` gives True or False
+- `for k, v in em.items():` loops over all the rows
+
+Note the brackets: `{ }` makes a dict, `[ ]` looks inside one.""",
+r'''
+pairs = [(0, 1.2), (20, 1.3)]
+
+em = {}
+print("start:", em)
+for t, v in pairs:
+    em[t] = v
+    print("t =", t, " v =", v, " em is now", em)
+
+print(em.get(20))
 print(em.get(10))
-print(em.get(10, "missing"))
-print(20 in em)
-em[40] = 1.5
-for t, v in em.items():
-    print(t, "->", v)
 ''',
 dict(code=r'''
 d = {"imu": 3, "em": 2}

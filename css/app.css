@@ -133,7 +133,7 @@ main{max-width:1180px;margin:0 auto;padding:22px 18px 90px}
 
 /* ---------- lesson ---------- */
 .lesson{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
-@media (max-width:980px){.lesson{grid-template-columns:1fr}.lside{display:none}}
+@media (max-width:980px){.lesson{grid-template-columns:minmax(0,1fr)}.lside{display:none}}
 .lhead h1{margin:0 0 6px;font-size:clamp(1.4rem,3vw,1.9rem);letter-spacing:-.02em;line-height:1.2}
 .lhead .row{margin-bottom:8px}
 .step{margin-top:18px}
