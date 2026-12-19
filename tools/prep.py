@@ -309,12 +309,13 @@ print(pairs)
 '''),
 
 L("p1l8", "BOSS: moving average (smooth a noisy signal)", 3,
-"Real sensor data is noisy. A **moving average** smooths it: take every window of `k` readings in a row and replace it with its mean.\n\n`[2, 4, 6, 8]` with k = 3 has two windows: `[2, 4, 6]` gives 4.0 and `[4, 6, 8]` gives 6.0. So the answer is `[4.0, 6.0]`. With n readings and window size k there are always **n - k + 1** windows.\n\n**Slicing** gets a window: `values[i:i + k]` is k items starting at position i. The end position is NOT included.\n\nUse everything from today:\n- by hand first: write the windows out on paper\n- a loop over positions: what is the last `i`? Use the n - k + 1 rule.\n- the collect pattern for the answer",
+"Real sensor data is noisy. A **moving average** smooths it: take `k` readings in a row (a **window**), average them, slide one step right, repeat.\n\n**Step 1: a slice.** `values[0:3]` means \"start at position 0, stop BEFORE 3\". You get 3 items.\n\n**Step 2: slide it by hand.** For `values = [2, 4, 6, 8, 10]` and a window of 3:\n\n```\nstart i   slice          window\n0         values[0:3]    [2, 4, 6]\n1         values[1:4]    [4, 6, 8]\n2         values[2:5]    [6, 8, 10]\n```\n\n**Step 3: spot the pattern.** The first number is where the window starts, call it `i`. The second is always 3 more, so `i + 3`. The window size is called `k`, so every row is the SAME line: `values[i:i + k]`. Only `i` changes, and a loop can change `i` for you.\n\n**Step 4: where does `i` stop?** Above there are 5 values and `i` went 0, 1, 2: that is 3 windows, which is 5 - 3 + 1. In general `range(len(values) - k + 1)`. One more step would give a window with only 2 items.\n\n**Step 5: the 3 questions.** Remember: an empty list. Each `i`: cut the window, average it (`sum(window) / k`), append. Answer: the list.\n\nRun the example below and watch the window slide. It prints the windows only. Averaging and collecting them is your part.",
 r'''
-values = [2, 4, 6, 8]
-print(values[0:3])
-print(values[1:4])
-print(sum(values[1:4]) / 3)
+values = [2, 4, 6, 8, 10]
+k = 3
+for i in range(len(values) - k + 1):
+    window = values[i:i + k]
+    print("i =", i, "-> values[", i, ":", i + k, "] =", window)
 ''',
 dict(code=r'''
 v = [10, 20, 30, 40, 50]
