@@ -405,29 +405,92 @@ tick 20   is there (20, ...)?    yes, 9
 
 In Python the table is a list of rows, and each row is a list: `[10, None, 0.2]` means tick 10, first sensor nothing, second sensor 0.2."""
 
-MORE["p3l2"] = r"""**Worked twin: two thermometers, one reading every 5 minutes.** Do it in two steps: find the last time, then make the ticks.
+MORE["p3l2"] = r"""**We practise on a twin:** two thermometers, `a` and `b`, and a tick every 5 minutes. Your task is the same with three sensors.
+
+```
+a = [(0, 36), (12, 37)]      each pair is (time, temperature)
+b = [(0, 30), (23, 31)]
+```
+
+By eye the latest time is 23. The code has to find it by looking at one pair at a time.
+
+**Step 1: one list only.** Keep "the biggest time so far". Start at 0. Every time you see a bigger one, replace it.
+
+```python
+a = [(0, 36), (12, 37)]
+end = 0                    # biggest time so far
+for t, temp in a:          # one pair per round: t is the time
+    if t > end:            # bigger than what I have?
+        end = t            # yes: keep this one instead
+print(end)    # 12
+```
+
+- `for t, temp in a` opens each pair: first round `t = 0, temp = 36`, second round `t = 12, temp = 37`
+- `temp` is not used, but the pair has two parts, so you give two names
+
+**Step 2: now two lists.** You do not want to copy that loop for every sensor. Put the lists inside a list, and loop over that:
+
+```
+for readings in [a, b]:
+    ...
+```
+
+This loop does **not** give you numbers. It gives you one **whole list** each round:
+
+```
+round 1:  readings = [(0, 36), (12, 37)]
+round 2:  readings = [(0, 30), (23, 31)]
+```
+
+So `readings` is a list, and you still need a second loop to open it. That second loop is Step 1, with `a` renamed to `readings`, pushed right by 4 more spaces.
+
+**Step 3: put them together.**
 
 ```python
 a = [(0, 36), (12, 37)]
 b = [(0, 30), (23, 31)]
 
-end = 0                        # the "biggest so far" pattern
-for readings in [a, b]:        # round 1: readings is a. round 2: readings is b
-    for t, temp in readings:   # walk that one list
+end = 0                        # before BOTH loops, so it is never reset
+for readings in [a, b]:        # outer: which list
+    for t, temp in readings:   # inner: which pair in that list
         if t > end:
             end = t
-
-ticks = list(range(0, end + 1, 5))
-print(end)      # 23
-print(ticks)    # [0, 5, 10, 15, 20]
+print(end)    # 23
 ```
 
+Every round, in order:
+
 ```
-readings    t     end
-a           0      0
-a          12     12
-b           0     12
-b          23     23
+outer readings   inner t    t > end?     end
+-                -          -             0
+a                0          0 > 0   no    0
+a                12         12 > 0  yes  12
+b                0          0 > 12  no   12
+b                23         23 > 12 yes  23
+```
+
+**Step 4: make the ticks.** `range(start, stop, step)` means: begin at start, jump by step, and stop **before** reaching stop.
+
+```python
+print(list(range(0, 20, 5)))        # [0, 5, 10, 15]
+print(list(range(0, 20 + 1, 5)))    # [0, 5, 10, 15, 20]
+print(list(range(0, 23 + 1, 5)))    # [0, 5, 10, 15, 20]
+```
+
+- `range(0, 20, 5)` leaves out 20, because it stops before it
+- `+ 1` moves the stop to 21, so 20 is included
+- with 23, the next jump would be 25, which is past 24, so it ends at 20
+- `list( )` turns the range into a list you can print
+
+**Where each line goes:**
+
+```
+end = 0                        no indent: runs once, first
+for readings in [...]:         no indent
+    for t, v in readings:      4 spaces: inside the outer loop
+        if t > end:            8 spaces: inside the inner loop
+            end = t            12 spaces: inside the if
+grid = list(range(...))        no indent: after all the looping
 ```"""
 
 MORE["p3l3"] = r"""**The idea in plain words:** walk forward in time, keep overwriting "the latest thing I saw", and stop as soon as you pass the tick.

@@ -868,11 +868,20 @@ table = [
 '''),
 
 L("p3l2", "Piece 1: build the time grid", 1,
-"`range(start, stop, step)` counts in steps. The stop is **not included**, so `range(0, 30, 10)` is 0, 10, 20 (no 30!).\n\nTo include the end tick, stop just past it: `range(0, end + 1, interval)`. For end = 30 that gives 0, 10, 20, 30. For end = 45 it gives 0 ... 40 (50 would be past the last reading, so it is left out).\n\nThe end is the **latest timestamp of any sensor**. That is the best pattern over every reading of every sensor, a loop inside a loop:\n\n```\nend = 0\nfor readings in [ultrasound, em_tracker, imu]:\n    for t, v in readings:\n        if t > end:\n            end = t\n```\n\n`list(range(...))` turns the range into a real list you can print.",
+"A **time grid** is the list of moments where you want an answer. With `interval = 10` and readings that run up to time 30, the grid is `[0, 10, 20, 30]`. To build it you need two things: **where to stop** (the last time any sensor recorded, call it `end`), then **the ticks** from 0 to `end`.",
 r'''
-print(list(range(0, 30, 10)))
-print(list(range(0, 30 + 1, 10)))
-print(list(range(0, 45 + 1, 10)))
+a = [(0, 36), (12, 37)]
+b = [(0, 30), (23, 31)]
+
+end = 0
+for readings in [a, b]:
+    print("now looking at the list", readings)
+    for t, temp in readings:
+        print("   time", t, "  biggest so far", end)
+        if t > end:
+            end = t
+print("end =", end)
+print(list(range(0, end + 1, 5)))
 ''',
 dict(code=r'''
 print(list(range(0, 30, 10)))
